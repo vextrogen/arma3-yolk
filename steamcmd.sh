@@ -160,7 +160,7 @@ if [[ -n ${hldsGame} ]]; then
     echo "app_set_config 90 mod ${hldsGame}" >> ${STEAMCMD_SCRIPT}
 fi
 
-if [[ ${betaID} != "public" ]]; then
+if [[ -n ${betaID} && ${betaID} != "public" ]]; then
     echo -e "\tDownload/Update of ${CYAN}\"${betaID}\" branch${NC} enabled."
     beta="-beta ${betaID}"
     if [[ -n ${betaPass} ]]; then
@@ -185,10 +185,10 @@ fi
 
 echo "quit" >> ${STEAMCMD_SCRIPT}
 
-# Clear previous SteamCMD log if present
-if [[ -f "${STEAMCMD_LOG}" ]]; then
-    rm -f "${STEAMCMD_LOG:?}"
-fi
+# Only pass the password/auth code when set (an empty arg is still an arg to +login)
+login=(+login "${user}")
+[[ -n "${pass}" ]] && login+=("${pass}")
+[[ -n "${auth}" ]] && login+=("${auth}")
 
 updateAttempt=0
 # Loop for specified number of attempts
@@ -202,9 +202,8 @@ while (( $updateAttempt < $attempts )); do
         sleep 3
     fi
 
-    # Run SteamCMD with script file
-    ${STEAMCMD_DIR}/steamcmd.sh +force_install_dir ${installDir} +login "${user}" "${pass}" "${auth}" +runscript ${STEAMCMD_SCRIPT}
-    # echo -e "Running SteamCMD..."
+    # Run SteamCMD with script file, capturing output so errors below can be detected
+    "${STEAMCMD_DIR}/steamcmd.sh" +force_install_dir "${installDir}" "${login[@]}" +runscript "${STEAMCMD_SCRIPT}" 2>&1 | tee "${STEAMCMD_LOG}"
 
     # Error checking for SteamCMD
     steamcmdExitCode=${PIPESTATUS[0]}
