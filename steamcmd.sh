@@ -35,6 +35,7 @@ STEAMCMD_DIR="${HOME}/steamcmd"                 # SteamCMD's directory containin
 WORKSHOP_DIR="${HOME}/Steam/steamapps/workshop" # SteamCMD's directory containing workshop downloads
 STEAMCMD_SCRIPT="${STEAMCMD_DIR}/runscript.txt" # Runscript file for SteamCMD (contains all commands SteamCMD will run)
 STEAMCMD_LOG="${STEAMCMD_DIR}/steamcmd.log"     # Log file for SteamCMD
+TIMEOUT_RETRIES=10                              # Extra runs for timed-out mods only (each run resumes the partial download)
 
 # Color Codes
 CYAN='\033[0;36m'
@@ -191,6 +192,7 @@ login=(+login "${user}")
 [[ -n "${auth}" ]] && login+=("${auth}")
 
 updateAttempt=0
+timeoutRetries=0
 # Loop for specified number of attempts
 while (( $updateAttempt < $attempts )); do
     # Increment attempt counter
@@ -213,6 +215,21 @@ while (( $updateAttempt < $attempts )); do
         if [[ -n $(grep -i "Timeout downloading item" "${STEAMCMD_LOG}") ]]; then # Mod download timeout
             echo -e "\n${YELLOW}[SteamCMD]: ${NC}A Steam Workshop mod timed out while downloading."
             echo -e "\t(This is expected for large mods that are multiple gigabytes in size)"
+            if (( timeoutRetries < TIMEOUT_RETRIES )); then
+                # Retry only the timed-out mods. SteamCMD resumes where it stopped, so this doesn't use up an attempt
+                timeoutRetries=$((timeoutRetries+1))
+                timedOut=$(grep -oi "Timeout downloading item [0-9]*" "${STEAMCMD_LOG}" | grep -o "[0-9]*$" | sort -u)
+                echo -e "\t${CYAN}Resuming download of:${NC} ${timedOut//$'\n'/ } (Timeout retry ${CYAN}${timeoutRetries}${NC} of ${CYAN}${TIMEOUT_RETRIES}${NC})\n"
+                {
+                    [[ "${windows}" == "1" ]] && echo "@sSteamCmdForcePlatformType windows"
+                    for modID in ${timedOut}; do
+                        echo "workshop_download_item ${modsAppID} ${modID}"
+                    done
+                    echo "quit"
+                } > ${STEAMCMD_SCRIPT}
+                updateAttempt=$((updateAttempt-1))
+                continue
+            fi
         elif [[ -n $(grep -i "0x402\|0x6\|0x602" "${STEAMCMD_LOG}") ]]; then # Connection issue with Steam
             echo -e "\n${YELLOW}[SteamCMD]: ${NC}Connection issue with Steam servers."
             echo -e "\t(Steam servers may currently be down, or a connection cannot be made reliably)"

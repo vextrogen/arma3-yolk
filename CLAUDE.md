@@ -37,7 +37,7 @@ A real run needs the panel's env vars and a `~/steamcmd/steamcmd.sh` install (th
 ## Workshop mod flow
 
 1. `entrypoint.sh` merges `SERVERMODS`, `OPTIONALMODS`, `MODIFICATIONS` and `MOD_FILE` into one list. Numeric `@<id>` entries become `workshopIDs`.
-2. `/steamcmd.sh` writes one `workshop_download_item 107410 <id>` per mod into a runscript. SteamCMD's own manifest decides what needs updating.
+2. `/steamcmd.sh` writes one `workshop_download_item 107410 <id>` per mod into a runscript. SteamCMD's own manifest decides what needs updating. Timed-out items (common for multi-GB mods) are re-run on their own up to `TIMEOUT_RETRIES` (10) times, and SteamCMD resumes each partial download. These retries don't count against `STEAMCMD_ATTEMPTS`.
 3. Because of `+force_install_dir ${HOME}`, downloads land in `~/steamapps/workshop/content/107410/<id>`, **not** `~/Steam/...`. Old installs (before commit 5ab30c8) used `~/Steam/steamapps/workshop`, which is moved once on start so SteamCMD keeps its manifest.
 4. On each start, `entrypoint.sh` re-creates `@<id>` as a hardlink copy (`cp -al`) and lowercases the copy. Never lowercase or move SteamCMD's source folder, or SteamCMD will re-download it.
 5. `keys/` is rebuilt on every start, even with `UPDATE_SERVER=0`. Every `*.bikey` except `a3.bikey` is deleted, then keys are copied from base game/CDLC folders (`<folder>/keys/*.bikey` in the server root, e.g. `vn/`, `gm/`) and every configured mod folder (server, optional, client). Hand-placed keys not inside one of those are removed.
