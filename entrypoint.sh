@@ -157,10 +157,12 @@ if [[ ${UPDATE_SERVER} == 1 ]]; then
     fi
 fi
 
-# Sync keys/ so it only trusts the vanilla key plus keys from currently configured mods
-# ponytail: any hand-placed key not shipped inside a configured mod folder is removed too
+# Sync keys/ so it only trusts the base game, CDLC and currently configured mods
+# ponytail: any hand-placed key not shipped inside the server install or a configured mod folder is removed too
 mkdir -p keys
 find keys -maxdepth 1 -type f -iname "*.bikey" ! -iname "a3.bikey" -delete
+# Base game / CDLC keys ship as <folder>/keys/*.bikey in the server root (e.g. vn/keys, gm/keys)
+find . -mindepth 3 -maxdepth 3 -type f -iname "*.bikey" -ipath "./*/keys/*" ! -path "./@*" ! -path "./keys/*" -exec cp -f -t keys {} +
 for m in $allMods; do
     [[ "$m" =~ ^@?[0-9]+$ ]] && m="@${m#@}" # Workshop IDs live in @<id>
     if [[ -d "$m" ]]; then

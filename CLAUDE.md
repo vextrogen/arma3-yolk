@@ -40,7 +40,7 @@ A real run needs the panel's env vars and a `~/steamcmd/steamcmd.sh` install (th
 2. `/steamcmd.sh` writes one `workshop_download_item 107410 <id>` per mod into a runscript. SteamCMD's own manifest decides what needs updating.
 3. Because of `+force_install_dir ${HOME}`, downloads land in `~/steamapps/workshop/content/107410/<id>`, **not** `~/Steam/...`. Old installs (before commit 5ab30c8) used `~/Steam/steamapps/workshop`, which is moved once on start so SteamCMD keeps its manifest.
 4. On each start, `entrypoint.sh` re-creates `@<id>` as a hardlink copy (`cp -al`) and lowercases the copy. Never lowercase or move SteamCMD's source folder, or SteamCMD will re-download it.
-5. `keys/` is rebuilt on every start, even with `UPDATE_SERVER=0`. Every `*.bikey` except `a3.bikey` is deleted, then keys are copied from every configured mod folder (server, optional, client). Hand-placed keys not inside a configured mod folder are removed.
+5. `keys/` is rebuilt on every start, even with `UPDATE_SERVER=0`. Every `*.bikey` except `a3.bikey` is deleted, then keys are copied from base game/CDLC folders (`<folder>/keys/*.bikey` in the server root, e.g. `vn/`, `gm/`) and every configured mod folder (server, optional, client). Hand-placed keys not inside one of those are removed.
 
 The Arma 3 runtime libs (`libsdl2`, `libstdc++6`, …) are commented out in the `Dockerfile` as an experiment (commit d2967ba). If the server fails to start with missing `.so` errors, check these first.
 
