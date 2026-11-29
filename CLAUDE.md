@@ -39,7 +39,8 @@ A real run needs the panel's env vars and a `~/steamcmd/steamcmd.sh` install (th
 1. `entrypoint.sh` merges `SERVERMODS`, `OPTIONALMODS`, `MODIFICATIONS` and `MOD_FILE` into one list. Numeric `@<id>` entries become `workshopIDs`.
 2. `/steamcmd.sh` writes one `workshop_download_item 107410 <id>` per mod into a runscript. SteamCMD's own manifest decides what needs updating.
 3. Because of `+force_install_dir ${HOME}`, downloads land in `~/steamapps/workshop/content/107410/<id>`, **not** `~/Steam/...`. Old installs (before commit 5ab30c8) used `~/Steam/steamapps/workshop`, which is moved once on start so SteamCMD keeps its manifest.
-4. On each start, `entrypoint.sh` re-creates `@<id>` as a hardlink copy (`cp -al`), copies `*.bikey` to `keys/` and lowercases the copy. Never lowercase or move SteamCMD's source folder, or SteamCMD will re-download it.
+4. On each start, `entrypoint.sh` re-creates `@<id>` as a hardlink copy (`cp -al`) and lowercases the copy. Never lowercase or move SteamCMD's source folder, or SteamCMD will re-download it.
+5. `keys/` is rebuilt on every start, even with `UPDATE_SERVER=0`. Every `*.bikey` except `a3.bikey` is deleted, then keys are copied from every configured mod folder (server, optional, client). Hand-placed keys not inside a configured mod folder are removed.
 
 The Arma 3 runtime libs (`libsdl2`, `libstdc++6`, …) are commented out in the `Dockerfile` as an experiment (commit d2967ba). If the server fails to start with missing `.so` errors, check these first.
 
@@ -48,7 +49,7 @@ The Arma 3 runtime libs (`libsdl2`, `libstdc++6`, …) are commented out in the 
 1. **Exit code check is wrong** (`entrypoint.sh`, end): `$?` after `| tee` is tee's status, so use `${PIPESTATUS[0]}`. Code 130 is SIGINT, not SIGTERM as the comment says.
 2. `[[ ${HC_NUM} > 0 ]]` is a string comparison. Use `(( HC_NUM > 0 ))`.
 3. `RemoveDuplicates` uses `sort -u`, which **reorders** `-mod=`. Arma load order matters.
-4. Keys of mods removed from the config stay in `keys/`. Stale `@<id>` folders aren't cleaned up either.
+4. Stale `@<id>` folders of removed mods aren't cleaned up (their keys are, see step 5 above).
 5. A SteamCMD failure only warns. Startup continues with whatever is already downloaded.
 6. `steamcmd.sh` header "Arguments/Returns/Usage" block is leftover template text (`backup_file`).
 
