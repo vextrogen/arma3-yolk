@@ -143,7 +143,6 @@ if [[ ${UPDATE_SERVER} == 1 ]]; then
     # so make a fresh hardlink copy each start (no extra disk use) and lowercase the copy, leaving SteamCMD's source untouched.
     if (( ${#workshopIDs[@]} > 0 )); then
         echo -e "\n${GREEN}[UPDATE]:${NC} Linking ${CYAN}${#workshopIDs[@]}${NC} Steam Workshop mod(s) into place..."
-        mkdir -p keys
         for modID in "${workshopIDs[@]}"; do
             src="${WORKSHOP_DIR}/content/${GAME_ID}/${modID}"
             if [[ ! -d "${src}" ]]; then
@@ -152,12 +151,25 @@ if [[ ${UPDATE_SERVER} == 1 ]]; then
             fi
             rm -rf "@${modID}"
             cp -al "${src}" "@${modID}"
-            find "${src}" -iname "*.bikey" -type f -exec cp -f -t keys {} +
             ModsLowercase "@${modID}"
         done
         echo -e "${GREEN}[UPDATE]:${NC} Steam Workshop mods ${GREEN}ready${NC}!"
     fi
 fi
+
+# Sync keys/ so it only trusts the vanilla key plus keys from currently configured mods
+# ponytail: any hand-placed key not shipped inside a configured mod folder is removed too
+mkdir -p keys
+find keys -maxdepth 1 -type f -iname "*.bikey" ! -iname "a3.bikey" -delete
+for m in $allMods; do
+    [[ "$m" =~ ^@?[0-9]+$ ]] && m="@${m#@}" # Workshop IDs live in @<id>
+    if [[ -d "$m" ]]; then
+        find "$m" -type f -iname "*.bikey" -exec cp -f -t keys {} +
+    else
+        echo -e "${YELLOW}[STARTUP_WARN]: Mod folder ${CYAN}${m}${YELLOW} not found, no keys copied for it${NC}"
+    fi
+done
+echo -e "\n${GREEN}[STARTUP]:${NC} ${CYAN}$(find keys -maxdepth 1 -type f -iname "*.bikey" | wc -l)${NC} key(s) in ${CYAN}keys/${NC}"
 
 # Check if specified server binary exists.
 if [[ ! -f ${SERVER_BINARY} ]]; then
