@@ -46,11 +46,12 @@ NC='\033[0m' # No Color
 # Takes a directory (string) as input, and recursively makes all files & folders lowercase.
 function ModsLowercase {
     echo -e "\tMaking mod ${CYAN}$1${NC} files/folders ${CYAN}lowercase${NC}..."
-    for SRC in `find ./$1 -depth`; do
-        DST=`dirname "${SRC}"`/`basename "${SRC}" | tr '[A-Z]' '[a-z]'`
-        if [ "${SRC}" != "${DST}" ]
-        then
-            [ ! -e "${DST}" ] && mv -T "${SRC}" "${DST}"
+    # -print0 + read -d '' so names with spaces survive; -depth renames children before their parent folder
+    find "./$1" -depth -print0 | while IFS= read -r -d '' SRC; do
+        name="${SRC##*/}"
+        DST="${SRC%/*}/${name,,}"
+        if [[ "${SRC}" != "${DST}" && ! -e "${DST}" ]]; then
+            mv -T "${SRC}" "${DST}"
         fi
     done
 }
